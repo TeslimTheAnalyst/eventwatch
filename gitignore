@@ -1,0 +1,6 @@
+# never upload the local database or secrets
+*.db
+*.db-wal
+*.db-shm
+.streamlit/secrets.toml
+__pycache__/
