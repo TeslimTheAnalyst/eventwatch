@@ -1126,6 +1126,73 @@ READABLE_BW_CSS = """
         color: #ffffff !important;
         opacity: 1 !important;
     }
+    /* ---- job card title bar: always black with white text ---- */
+    [data-testid="stExpander"] details, [data-testid="stExpander"] summary,
+    [data-testid="stExpander"] summary:hover, [data-testid="stExpander"] summary:focus {
+        background-color: #000000 !important; color: #ffffff !important;
+    }
+    [data-testid="stExpander"] summary * { color: #ffffff !important; -webkit-text-fill-color: #ffffff !important; }
+
+    /* ---- readable inputs, messages and buttons inside the black job cards ---- */
+    [data-testid="stMain"] [data-testid="stExpander"] [data-testid="stWidgetLabel"],
+    [data-testid="stMain"] [data-testid="stExpander"] [data-testid="stWidgetLabel"] p,
+    [data-testid="stMain"] [data-testid="stExpander"] [data-testid="stCheckbox"] label,
+    [data-testid="stMain"] [data-testid="stExpander"] [data-testid="stCheckbox"] label * {
+        color: #ffffff !important; -webkit-text-fill-color: #ffffff !important;
+    }
+    [data-testid="stMain"] [data-testid="stExpander"] [data-baseweb="input"],
+    [data-testid="stMain"] [data-testid="stExpander"] [data-baseweb="input"] *,
+    [data-testid="stMain"] [data-testid="stExpander"] [data-baseweb="select"] > div,
+    [data-testid="stMain"] [data-testid="stExpander"] [data-testid="stDateInputField"],
+    [data-testid="stMain"] [data-testid="stExpander"] [data-testid="stTimeInputTimeDisplay"],
+    [data-testid="stMain"] [data-testid="stExpander"] [data-baseweb="select"] > div * {
+        background-color: #1f1f1f !important; color: #ffffff !important; -webkit-text-fill-color: #ffffff !important;
+    }
+    [data-testid="stExpander"] input,
+    [data-testid="stExpander"] [data-baseweb="input"],
+    [data-testid="stExpander"] [data-baseweb="base-input"],
+    [data-testid="stExpander"] [data-baseweb="select"] > div {
+        background-color: #1f1f1f !important; color: #ffffff !important;
+        -webkit-text-fill-color: #ffffff !important; border-color: #555555 !important;
+    }
+    [data-testid="stExpander"] [data-testid="stAlert"] *,
+    [data-testid="stExpander"] [data-testid="stAlertContainer"] * {
+        color: #5c0a0a !important; -webkit-text-fill-color: #5c0a0a !important;
+    }
+    [data-testid="stExpander"] .stButton > button,
+    [data-testid="stExpander"] .stFormSubmitButton > button,
+    .stFormSubmitButton > button {
+        background-color: #2b2b2b !important; color: #ffffff !important;
+        border: 1px solid #6b6b6b !important; border-radius: 8px !important; font-weight: 600 !important;
+    }
+    [data-testid="stExpander"] .stButton > button:hover,
+    .stFormSubmitButton > button:hover { background-color: #404040 !important; }
+
+    /* ---- KPI cards: 4 across on desktop, 2x2 on phones ---- */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 6px; }
+    .kpi-grid .blk-box { margin-bottom: 0 !important; }
+    [data-testid="stMetricValue"] > div { white-space: normal !important; }
+
+    /* ---- top navigation: only shown on narrow screens (phones) ---- */
+    .st-key-mobile_nav { display: none; }
+
+    @media (max-width: 768px) {
+        .st-key-mobile_nav {
+            display: block; background: #ffffff; padding: 2px 0 6px; border-bottom: 2px solid #000000;
+        }
+        .st-key-mobile_nav div[role="radiogroup"] { flex-wrap: wrap; gap: 4px 14px; }
+        [data-testid="stMainBlockContainer"], .block-container {
+            padding: 4.2rem 0.7rem 3rem !important;   /* top space clears Streamlit's header bar */
+        }
+        .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+        .blk-box { padding: 10px 12px !important; border-radius: 8px !important; }
+        .blk-big { font-size: 1.35rem !important; }
+        .blk-sub { font-size: 0.74rem !important; }
+        [data-testid="stMain"] h2 { font-size: 1.35rem !important; }
+        [data-testid="stMetricValue"] { font-size: 1.15rem !important; }
+        [data-testid="stExpander"] summary p { white-space: normal !important; font-size: 0.9rem !important; }
+        .stButton > button { min-height: 2.6rem; }
+    }
 </style>
 """
 
@@ -1340,22 +1407,28 @@ def render_app() -> None:
     if "nav_page" not in st.session_state:
         st.session_state["nav_page"] = "Dashboard"
 
+    def _go(key: str) -> None:
+        if st.session_state.get(key):
+            st.session_state["nav_page"] = st.session_state[key]
+
+    # keep both menus showing the current page
+    st.session_state["nav_sidebar"] = st.session_state["nav_page"]
+    st.session_state["nav_top"] = st.session_state["nav_page"]
+
+    with st.container(key="mobile_nav"):      # hidden on desktop by CSS
+        st.radio("Menu", nav_options, key="nav_top", horizontal=True,
+                 label_visibility="collapsed", on_change=_go, args=("nav_top",))
+
     with st.sidebar:
         st.markdown("### EventWatch")
         st.caption("PARKING AVAILABILITY MONITOR")
         st.divider()
-        nav_page = st.radio(
-            "Navigation",
-            nav_options,
-            index=nav_options.index(st.session_state["nav_page"]),
-            label_visibility="collapsed",
-        )
-        st.session_state["nav_page"] = nav_page
+        st.radio("Navigation", nav_options, key="nav_sidebar",
+                 label_visibility="collapsed", on_change=_go, args=("nav_sidebar",))
         st.divider()
         st.markdown(f"**{USER_NAME}**")
         st.caption(USER_ROLE)
 
-    st.markdown('<div class="blk-box">', unsafe_allow_html=True)
     top1, top2, top3 = st.columns([4.2, 1.3, 1.5])
     with top1:
         search_q = st.text_input(
@@ -1371,7 +1444,6 @@ def render_app() -> None:
                 conn.execute("UPDATE alerts SET acknowledged = 1 WHERE acknowledged = 0")
                 conn.commit()
             st.rerun()
-    st.markdown("</div>", unsafe_allow_html=True)
 
     page = st.session_state["nav_page"]
     h1, h2 = st.columns([3.5, 2.5])
@@ -1433,29 +1505,17 @@ def render_app() -> None:
     active_jobs = [j for j in jobs if int(j["active"]) == 1]
     unique_venues = len({str(j["venue_name"]).strip().lower() for j in active_jobs})
 
-    k1, k2, k3, k4 = st.columns(4)
-    k1.markdown(
-        f'<div class="blk-box"><div class="blk-sub">Active Alerts</div>'
-        f'<div class="blk-big">{len(unacked_alerts)}</div>'
-        f'<div class="blk-sub">Unacknowledged alarms</div></div>',
-        unsafe_allow_html=True,
-    )
-    k2.markdown(
-        f'<div class="blk-box"><div class="blk-sub">Low Spot Lots</div>'
-        f'<div class="blk-big">{low_spot_lots_count}</div>'
-        f'<div class="blk-sub">At or below threshold</div></div>',
-        unsafe_allow_html=True,
-    )
-    k3.markdown(
-        f'<div class="blk-box"><div class="blk-sub">Watched Venues</div>'
-        f'<div class="blk-big">{unique_venues}</div>'
-        f'<div class="blk-sub">{len(active_jobs)} active of {len(jobs)} job(s)</div></div>',
-        unsafe_allow_html=True,
-    )
-    k4.markdown(
-        f'<div class="blk-box"><div class="blk-sub">Last Sync</div>'
-        f'<div class="blk-big" style="font-size:1.45rem;">{latest_check_str}</div>'
-        f'<div class="blk-sub">Background poller active</div></div>',
+    def _card(title: str, value: Any, sub: str, big_style: str = "") -> str:
+        return (f'<div class="blk-box"><div class="blk-sub">{title}</div>'
+                f'<div class="blk-big"{big_style}>{value}</div><div class="blk-sub">{sub}</div></div>')
+
+    st.markdown(
+        '<div class="kpi-grid">'
+        + _card("Active Alerts", len(unacked_alerts), "Unacknowledged alarms")
+        + _card("Low Spot Lots", low_spot_lots_count, "At or below threshold")
+        + _card("Watched Venues", unique_venues, f"{len(active_jobs)} active of {len(jobs)} job(s)")
+        + _card("Last Sync", latest_check_str, "Background poller active", ' style="font-size:1.25rem;"')
+        + "</div>",
         unsafe_allow_html=True,
     )
 
@@ -1559,16 +1619,26 @@ def render_app() -> None:
                 if job["facility_mode"] == "selected"
                 else "All (Top 15)"
             )
-            title = (
-                f"#{job_id} — {job['venue_name']} ({job['timezone']}) | "
-                f"{job['event_start_local']} -> {job['event_end_local']} | "
-                f"Every {job['interval_mins']}m | {mode_str} | Low <= {job['low_spot_threshold']}"
-            )
+            try:
+                s_dt = datetime.strptime(job["event_start_local"], "%Y-%m-%d %H:%M")
+                e_dt = datetime.strptime(job["event_end_local"], "%Y-%m-%d %H:%M")
+                when = f"{s_dt:%b %d, %H:%M} to {e_dt:%H:%M}" + (" (+1 day)" if e_dt.date() > s_dt.date() else "")
+            except Exception:
+                when = f"{job['event_start_local']} to {job['event_end_local']}"
+            title = f"#{job_id} · {job['venue_name']} · {when}"
+            full_status = str(job["last_status"])
+            short_status = ("Error" if full_status.startswith(("Error", "Not sent"))
+                            else "Finished" if full_status.startswith("Finished")
+                            else "OK" if full_status.startswith("OK")
+                            else full_status.split(" (")[0][:20])
             with st.expander(title, expanded=True):
+                st.caption(f"{job['timezone']} · every {job['interval_mins']} min · {mode_str} · "
+                           f"low-spot alert at {job['low_spot_threshold']} or fewer · {full_status}")
                 m1, m2, m3 = st.columns(3)
-                m1.metric("Status", job["last_status"])
+                m1.metric("Status", short_status)
                 m2.metric("Active", "Yes" if job["active"] else "Paused")
-                m3.metric("Last Checked", fmt_local(job["last_checked_utc"]))
+                lc = job["last_checked_utc"]
+                m3.metric("Last Checked", (fmt_local(lc)[5:16] if lc else "Never"))   # "12-08 18:05" Lagos
                 if str(job["last_status"]).startswith(("Error", "Not sent")):
                     st.error(str(job["last_status"]))   # full message; the card above cuts it off
 
